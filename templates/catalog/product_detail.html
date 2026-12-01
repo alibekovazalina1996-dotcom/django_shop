@@ -1,0 +1,15 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<h1>{{ product.name }}</h1>
+<p>{{ product.description }}</p>
+<p><strong>Цена:</strong> {{ product.price }}</p>
+<p><strong>Категория:</strong> {{ product.category.name }}</p>
+{% if product.image %}
+    <img src="{{ product.image.url }}" alt="{{ product.name }}" style="max-width: 300px;">
+{% endif %}
+
+<a href="{% url 'product_edit' product.pk %}" class="btn btn-warning">Редактировать</a>
+<a href="{% url 'product_delete' product.pk %}" class="btn btn-danger">Удалить</a>
+<a href="{% url 'home' %}" class="btn btn-secondary">Назад</a>
+{% endblock %}
