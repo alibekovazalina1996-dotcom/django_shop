@@ -2,7 +2,7 @@ from django.views.generic import (
     TemplateView, DetailView, CreateView, UpdateView, DeleteView,
 )
 from django.urls import reverse_lazy
-from django.contrib.auth.mixins import LoginRequiredMixin
+from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from .models import Product
 from .forms import ProductForm
 
@@ -33,17 +33,33 @@ class AddProductView(LoginRequiredMixin, CreateView):
     success_url = reverse_lazy('home')
     login_url = 'login'
 
+    def form_valid(self, form):
+        # Автоматически назначаем владельца
+        form.instance.owner = self.request.user
+        return super().form_valid(form)
 
-class ProductUpdateView(LoginRequiredMixin, UpdateView):
+
+class ProductUpdateView(LoginRequiredMixin, UserPassesTestMixin, UpdateView):
     model = Product
     form_class = ProductForm
     template_name = 'catalog/product_edit.html'
     success_url = reverse_lazy('home')
     login_url = 'login'
 
+    def test_func(self):
+        product = self.get_object()
+        # Редактировать может только владелец
+        return self.request.user == product.owner
 
-class ProductDeleteView(LoginRequiredMixin, DeleteView):
+
+class ProductDeleteView(LoginRequiredMixin, UserPassesTestMixin, DeleteView):
     model = Product
     template_name = 'catalog/product_confirm_delete.html'
     success_url = reverse_lazy('home')
     login_url = 'login'
+
+    def test_func(self):
+        product = self.get_object()
+        user = self.request.user
+        # Удалять может владелец ИЛИ модератор
+        return user == product.owner or user.has_perm('catalog.delete_product')
