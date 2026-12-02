@@ -17,7 +17,7 @@ def register_view(request):
                 message=f'Здравствуйте, {user.username}! Спасибо за регистрацию.',
                 from_email=settings.DEFAULT_FROM_EMAIL if hasattr(settings, 'DEFAULT_FROM_EMAIL') else 'noreply@shop.ru',
                 recipient_list=[user.email],
-                fail_silently=True,
+                fail_silently=False,
             )
             login(request, user)
             messages.success(request, 'Регистрация прошла успешно!')

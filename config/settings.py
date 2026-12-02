@@ -1,16 +1,17 @@
-"""
-Django settings for config project.
-"""
-
+import os
 from pathlib import Path
+from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent.parent
+load_dotenv(BASE_DIR / '.env')
 
-SECRET_KEY = 'django-insecure-ix)ozoq22c&(_ce1&egv%=&h!^m2*!n8r&4k8)n7^z!x1a#75g'
-
-DEBUG = True
-
-ALLOWED_HOSTS = []
+SECRET_KEY = os.environ.get('SECRET_KEY', 'django-insecure-ix)ozoq22c&(_ce1&egv%=&h!^m2*!n8r&4k8)n7^z!x1a#75g')
+DEBUG = os.getenv('DEBUG', 'True').lower() == 'true'
+ALLOWED_HOSTS = [
+    host.strip()
+    for host in os.getenv('ALLOWED_HOSTS', '127.0.0.1,localhost').split(',')
+    if host.strip()
+]
 
 INSTALLED_APPS = [
     'django.contrib.admin',
