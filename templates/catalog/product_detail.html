@@ -9,35 +9,21 @@
             <img src="{{ product.image.url }}" class="img-fluid" alt="{{ product.name }}">
         {% endif %}
     </div>
-    <div class="col-md-6">
-        <h1>{{ product.name }}</h1>
-        <p class="text-muted">Категория: {{ product.category.name }}</p>
-        <p>{{ product.description }}</p>
-        <h3>{{ product.price }} руб.</h3>
-        
-        <p>
-            Статус: 
-            {% if product.is_published %}
-                <span class="badge bg-success">Опубликован</span>
-            {% else %}
-                <span class="badge bg-secondary">Не опубликован</span>
-            {% endif %}
-        </p>
-        
-        <p>Владелец: {{ product.owner.email|default:"Неизвестен" }}</p>
-
-        <div class="mt-4">
-            <a href="{% url 'home' %}" class="btn btn-secondary">Назад</a>
-            
-            <!-- Кнопки видны только владельцу или модератору -->
-            {% if user == product.owner %}
-                <a href="{% url 'product_edit' product.pk %}" class="btn btn-warning">Редактировать</a>
-            {% endif %}
-            
-            {% if user == product.owner or perms.catalog.delete_product %}
-                <a href="{% url 'product_delete' product.pk %}" class="btn btn-danger">Удалить</a>
-            {% endif %}
-        </div>
-    </div>
+   <div class="mt-4">
+    <a href="{% url 'home' %}" class="btn btn-secondary">Назад</a>
+    
+    {% if user == product.owner or perms.catalog.change_product %}
+        <a href="{% url 'product_edit' product.pk %}" class="btn btn-warning">Редактировать</a>
+    {% endif %}
+    
+    {% if user == product.owner or perms.catalog.delete_product %}
+        <a href="{% url 'product_delete' product.pk %}" class="btn btn-danger">Удалить</a>
+    {% endif %}
+    
+    {% if perms.catalog.can_unpublish_product and product.is_published %}
+        <form method="post" action="{% url 'product_unpublish' product.pk %}" class="d-inline">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-secondary">Снять с публикации</button>
+        </form>
+    {% endif %}
 </div>
-{% endblock %}

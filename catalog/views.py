@@ -3,6 +3,9 @@ from django.views.generic import (
 )
 from django.urls import reverse_lazy
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
+from django.core.exceptions import PermissionDenied
+from django.shortcuts import get_object_or_404, redirect
+from django.views import View
 from .models import Product
 from .forms import ProductForm
 
@@ -34,7 +37,6 @@ class AddProductView(LoginRequiredMixin, CreateView):
     login_url = 'login'
 
     def form_valid(self, form):
-        # Автоматически назначаем владельца
         form.instance.owner = self.request.user
         return super().form_valid(form)
 
@@ -48,8 +50,11 @@ class ProductUpdateView(LoginRequiredMixin, UserPassesTestMixin, UpdateView):
 
     def test_func(self):
         product = self.get_object()
-        # Редактировать может только владелец
-        return self.request.user == product.owner
+        # Владелец или модератор (у которого есть право change_product)
+        return (
+            product.owner_id == self.request.user.id
+            or self.request.user.has_perm('catalog.change_product')
+        )
 
 
 class ProductDeleteView(LoginRequiredMixin, UserPassesTestMixin, DeleteView):
@@ -61,5 +66,15 @@ class ProductDeleteView(LoginRequiredMixin, UserPassesTestMixin, DeleteView):
     def test_func(self):
         product = self.get_object()
         user = self.request.user
-        # Удалять может владелец ИЛИ модератор
         return user == product.owner or user.has_perm('catalog.delete_product')
+
+
+class ProductUnpublishView(LoginRequiredMixin, View):
+    def post(self, request, pk):
+        if not request.user.has_perm('catalog.can_unpublish_product'):
+            raise PermissionDenied
+
+        product = get_object_or_404(Product, pk=pk)
+        product.is_published = False
+        product.save(update_fields=['is_published'])
+        return redirect('product_detail', pk=product.pk)
